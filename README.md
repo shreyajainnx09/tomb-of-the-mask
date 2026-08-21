@@ -1,11 +1,18 @@
 # Tomb of the Mask - Clone
 
-A Python/Pygame clone of the mobile game *Tomb of the Mask*. You don't move
-tile-by-tile — pick a direction and your character slides until it hits a
-wall, just like the original. The maze is procedurally generated with a
+A clone of the mobile game *Tomb of the Mask*. You don't move tile-by-tile
+— pick a direction and your character slides until it hits a wall, just
+like the original. The maze is procedurally generated with a
 recursive-backtracker algorithm, walls continuously shift through a color
 palette as you move, and you can collect coins and gems while avoiding
 spike traps on your way to the goal.
+
+This repo has two versions:
+
+- **`index.html`** — an HTML5/Canvas browser version, playable instantly,
+  no install needed. **[Play it here](https://shreyajainnx09.github.io/tomb-of-the-mask/)**
+  (works on desktop and mobile — swipe or use the on-screen d-pad).
+- **`main.py`** — the original Python/Pygame desktop version.
 
 ## Requirements
 

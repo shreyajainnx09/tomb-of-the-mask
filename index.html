@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Mask Runner — a Tomb of the Mask clone</title>
+<style>
+  :root{
+    --bg: #0b0c10;
+    --panel: #14161d;
+    --gold: #f2c14e;
+    --gem: #4ee1d4;
+    --spike: #ef476f;
+    --ink: #eef1f6;
+    --muted: #8b8fa3;
+    --wall1: #5b4ee0;
+    --wall2: #e04ea0;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: radial-gradient(circle at 50% -10%, #1c1030 0%, var(--bg) 55%);
+    color: var(--ink);
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100%;
+    padding: 18px 12px 10px;
+    gap: 10px;
+  }
+  h1 {
+    font-size: clamp(22px, 5vw, 32px);
+    letter-spacing: 3px;
+    margin: 0;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, var(--wall1), var(--gold), var(--wall2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    background-size: 200% auto;
+    animation: shimmer 6s linear infinite;
+  }
+  @keyframes shimmer { to { background-position: 200% center; } }
+  .tag { color: var(--muted); font-size: 13px; margin-top: -6px; letter-spacing: 1px; }
+
+  #hud {
+    display: flex;
+    gap: 22px;
+    font-size: 15px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  #hud span.val { color: var(--ink); font-weight: 700; }
+
+  #stage {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 20px 60px rgba(0,0,0,0.55);
+    background: var(--panel);
+  }
+  canvas { display: block; touch-action: none; }
+
+  #overlay {
+    position: absolute; inset: 0;
+    background: rgba(6,6,10,0.86);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 14px;
+    text-align: center;
+    padding: 20px;
+  }
+  #overlay.hidden { display: none; }
+  #overlay h2 { margin: 0; font-size: 30px; letter-spacing: 2px; }
+  #overlay p { margin: 0; color: var(--muted); font-size: 14px; max-width: 320px; line-height: 1.5; }
+  button {
+    background: linear-gradient(135deg, var(--wall1), var(--wall2));
+    border: none; color: white; font-weight: 700; letter-spacing: 1px;
+    padding: 12px 26px; border-radius: 999px; font-size: 14px;
+    cursor: pointer; text-transform: uppercase;
+    box-shadow: 0 8px 20px rgba(224, 78, 160, 0.35);
+  }
+  button:active { transform: translateY(1px); }
+
+  #hint {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  /* mobile d-pad */
+  #dpad {
+    display: none;
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    gap: 6px;
+    margin-top: 4px;
+  }
+  #dpad button.pad {
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    color: var(--ink);
+    font-size: 20px;
+    box-shadow: none;
+    padding: 0;
+  }
+  .pad-up { grid-column: 2; grid-row: 1; }
+  .pad-left { grid-column: 1; grid-row: 2; }
+  .pad-right { grid-column: 3; grid-row: 2; }
+  .pad-down { grid-column: 2; grid-row: 3; }
+
+  @media (hover: none) and (pointer: coarse) {
+    #dpad { display: grid; }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>Mask Runner</h1>
+  <div class="tag">a Tomb of the Mask clone — slide until you hit a wall</div>
+
+  <div id="hud">
+    <div>SCORE <span class="val" id="score">0</span></div>
+    <div>DEPTH <span class="val" id="depth">0</span></div>
+  </div>
+
+  <div id="stage">
+    <canvas id="game" width="360" height="560"></canvas>
+    <div id="overlay">
+      <h2 id="overlayTitle">MASK RUNNER</h2>
+      <p id="overlayText">Pick a direction and slide until you hit a wall. Grab gold coins (+10) and gems (+50), dodge the spikes, and reach the glowing exit.</p>
+      <button id="overlayBtn">Start</button>
+    </div>
+  </div>
+
+  <div id="hint">Arrow keys / WASD / swipe to move · R to restart</div>
+
+  <div id="dpad">
+    <button class="pad pad-up" data-dx="0" data-dy="-1">▲</button>
+    <button class="pad pad-left" data-dx="-1" data-dy="0">◀</button>
+    <button class="pad pad-right" data-dx="1" data-dy="0">▶</button>
+    <button class="pad pad-down" data-dx="0" data-dy="1">▼</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------- setup
+  const CELL = 36;
+  const COLS = 10;
+  const ROWS = 260;
+  const VIEW_H = 560;
+  const VIEW_W = COLS * CELL;
+
+  const canvas = document.getElementById('game');
+  canvas.width = VIEW_W;
+  canvas.height = VIEW_H;
+  const ctx = canvas.getContext('2d');
+
+  const scoreEl = document.getElementById('score');
+  const depthEl = document.getElementById('depth');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlayTitle');
+  const overlayText = document.getElementById('overlayText');
+  const overlayBtn = document.getElementById('overlayBtn');
+
+  const WALL = 1, FLOOR = 0;
+  const SLIDE_SPEED = 13.0; // cells/sec
+
+  const PALETTES = [
+    [91, 78, 224], [224, 78, 160], [78, 224, 156],
+    [224, 160, 78], [163, 78, 224], [78, 200, 224],
+    [224, 78, 78], [156, 224, 78]
+  ];
+
+  // ---------------------------------------------------------- RNG (seeded)
+  function mulberry32(seed) {
+    return function () {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  let rand = Math.random;
+
+  // ------------------------------------------------------------ maze gen
+  function generateMaze(cols, rows) {
+    const grid = Array.from({ length: rows }, () => new Array(cols).fill(WALL));
+    function neighbors(cx, cy) {
+      const dirs = [[0, -2], [0, 2], [-2, 0], [2, 0]];
+      for (let i = dirs.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [dirs[i], dirs[j]] = [dirs[j], dirs[i]];
+      }
+      const out = [];
+      for (const [dx, dy] of dirs) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx >= 1 && nx < cols - 1 && ny >= 1 && ny < rows - 1) out.push([nx, ny, dx, dy]);
+      }
+      return out;
+    }
+    grid[1][1] = FLOOR;
+    const stack = [[1, 1]];
+    while (stack.length) {
+      const [cx, cy] = stack[stack.length - 1];
+      let carved = false;
+      for (const [nx, ny, dx, dy] of neighbors(cx, cy)) {
+        if (grid[ny][nx] === WALL) {
+          grid[cy + dy / 2][cx + dx / 2] = FLOOR;
+          grid[ny][nx] = FLOOR;
+          stack.push([nx, ny]);
+          carved = true;
+          break;
+        }
+      }
+      if (!carved) stack.pop();
+    }
+    for (let y = 1; y < rows - 1; y++) {
+      for (let x = 1; x < cols - 1; x++) {
+        if (grid[y][x] === WALL && rand() < 0.07) grid[y][x] = FLOOR;
+      }
+    }
+    return grid;
+  }
+
+  function placeItems(grid, cols, rows) {
+    const floorCells = [];
+    for (let y = 2; y < rows - 2; y++) {
+      for (let x = 1; x < cols - 1; x++) {
+        if (grid[y][x] === FLOOR) floorCells.push([x, y]);
+      }
+    }
+    for (let i = floorCells.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [floorCells[i], floorCells[j]] = [floorCells[j], floorCells[i]];
+    }
+    const coins = new Set(), gems = new Set(), spikes = new Set();
+    const nCoins = Math.floor(floorCells.length / 6);
+    const nGems = Math.floor(floorCells.length / 40);
+    const nSpikes = Math.floor(floorCells.length / 25);
+    const key = (x, y) => x + ',' + y;
+
+    floorCells.slice(0, nCoins).forEach(([x, y]) => coins.add(key(x, y)));
+    floorCells.slice(nCoins, nCoins + nGems).forEach(([x, y]) => gems.add(key(x, y)));
+    floorCells.slice(nCoins + nGems, nCoins + nGems + nSpikes).forEach(([x, y]) => {
+      if (!(x === 1 && y === 1)) spikes.add(key(x, y));
+    });
+    return { coins, gems, spikes };
+  }
+
+  // -------------------------------------------------------------- player
+  function Player(cx, cy) {
+    return { cx, cy, px: cx, py: cy, moving: false, tx: cx, ty: cy };
+  }
+
+  function startSlide(p, grid, dx, dy) {
+    if (p.moving || (dx === 0 && dy === 0)) return false;
+    let x = p.cx, y = p.cy;
+    while (true) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || nx >= COLS || ny < 0 || ny >= ROWS) break;
+      if (grid[ny][nx] === WALL) break;
+      x = nx; y = ny;
+    }
+    if (x !== p.cx || y !== p.cy) {
+      p.tx = x; p.ty = y; p.moving = true;
+      return true;
+    }
+    return false;
+  }
+
+  function updatePlayer(p, dt) {
+    if (!p.moving) return;
+    const dx = p.tx - p.px, dy = p.ty - p.py;
+    const dist = Math.hypot(dx, dy);
+    const step = SLIDE_SPEED * dt;
+    if (dist <= step || dist === 0) {
+      p.px = p.tx; p.py = p.ty; p.cx = p.tx; p.cy = p.ty; p.moving = false;
+    } else {
+      p.px += (step * dx) / dist;
+      p.py += (step * dy) / dist;
+    }
+  }
+
+  // --------------------------------------------------------------- state
+  let grid, coins, gems, spikes, player, score, moveCount, cameraY, gameOver, win, goal;
+
+  function resetGame() {
+    rand = mulberry32((Date.now() ^ (Math.random() * 1e9)) | 0);
+    grid = generateMaze(COLS, ROWS);
+    const items = placeItems(grid, COLS, ROWS);
+    coins = items.coins; gems = items.gems; spikes = items.spikes;
+    player = Player(1, 1);
+    score = 0; moveCount = 0; cameraY = 0; gameOver = false; win = false;
+    goal = [COLS - 2, ROWS - 2];
+    grid[goal[1]][goal[0]] = FLOOR;
+    updateHUD();
+  }
+
+  function updateHUD() {
+    scoreEl.textContent = score;
+    depthEl.textContent = player.cy;
+  }
+
+  function paletteColor() {
+    const idx = Math.floor(moveCount / 3) % PALETTES.length;
+    const c1 = PALETTES[idx], c2 = PALETTES[(idx + 1) % PALETTES.length];
+    const t = (moveCount % 3) / 3;
+    return `rgb(${Math.round(c1[0] + (c2[0]-c1[0])*t)}, ${Math.round(c1[1] + (c2[1]-c1[1])*t)}, ${Math.round(c1[2] + (c2[2]-c1[2])*t)})`;
+  }
+
+  function tryMove(dx, dy) {
+    if (gameOver) return;
+    const before = [player.tx, player.ty];
+    const moved = startSlide(player, grid, dx, dy);
+    if (moved) moveCount++;
+  }
+
+  function update(dt) {
+    if (gameOver) return;
+    updatePlayer(player, dt);
+    const key = player.cx + ',' + player.cy;
+    if (coins.has(key)) { coins.delete(key); score += 10; }
+    if (gems.has(key)) { gems.delete(key); score += 50; }
+    if (spikes.has(key) && !player.moving) { endGame(false); }
+    if (player.cx === goal[0] && player.cy === goal[1]) { endGame(true); }
+
+    const targetCam = Math.max(0, player.py * CELL - VIEW_H * 0.38);
+    cameraY += (targetCam - cameraY) * Math.min(1, dt * 6);
+    updateHUD();
+  }
+
+  function endGame(didWin) {
+    gameOver = true; win = didWin;
+    overlayTitle.textContent = didWin ? 'YOU ESCAPED!' : 'YOU DIED';
+    overlayText.textContent = didWin
+      ? `Final score: ${score}. Tap restart to dive again with a brand new maze.`
+      : `A spike got you. Final score: ${score}. Tap restart to try again.`;
+    overlayBtn.textContent = 'Restart';
+    overlay.classList.remove('hidden');
+  }
+
+  // ---------------------------------------------------------------- draw
+  function draw() {
+    ctx.fillStyle = '#0b0c10';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    const wallColor = paletteColor();
+    const firstRow = Math.max(0, Math.floor(cameraY / CELL) - 1);
+    const lastRow = Math.min(ROWS, firstRow + Math.ceil(VIEW_H / CELL) + 3);
+
+    for (let y = firstRow; y < lastRow; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (grid[y][x] === WALL) {
+          const sx = x * CELL, sy = y * CELL - cameraY;
+          ctx.fillStyle = wallColor;
+          ctx.fillRect(sx, sy, CELL, CELL);
+          ctx.strokeStyle = 'rgba(11,12,16,0.6)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(sx + 0.5, sy + 0.5, CELL - 1, CELL - 1);
+        }
+      }
+    }
+
+    ctx.fillStyle = '#f2c14e';
+    coins.forEach(k => {
+      const [x, y] = k.split(',').map(Number);
+      if (y < firstRow || y > lastRow) return;
+      const cx = x * CELL + CELL / 2, cy = y * CELL + CELL / 2 - cameraY;
+      ctx.beginPath(); ctx.arc(cx, cy, CELL / 7, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.fillStyle = '#4ee1d4';
+    gems.forEach(k => {
+      const [x, y] = k.split(',').map(Number);
+      if (y < firstRow || y > lastRow) return;
+      const cx = x * CELL + CELL / 2, cy = y * CELL + CELL / 2 - cameraY;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 9); ctx.lineTo(cx + 7, cy); ctx.lineTo(cx, cy + 9); ctx.lineTo(cx - 7, cy);
+      ctx.closePath(); ctx.fill();
+    });
+
+    ctx.fillStyle = '#ef476f';
+    spikes.forEach(k => {
+      const [x, y] = k.split(',').map(Number);
+      if (y < firstRow || y > lastRow) return;
+      const sx = x * CELL, sy = y * CELL - cameraY;
+      ctx.beginPath();
+      ctx.moveTo(sx + 5, sy + CELL - 4);
+      ctx.lineTo(sx + CELL / 2, sy + 5);
+      ctx.lineTo(sx + CELL - 5, sy + CELL - 4);
+      ctx.closePath(); ctx.fill();
+    });
+
+    // goal glow marker
+    if (goal[1] >= firstRow && goal[1] <= lastRow) {
+      const gx = goal[0] * CELL + CELL / 2, gy = goal[1] * CELL + CELL / 2 - cameraY;
+      const grad = ctx.createRadialGradient(gx, gy, 2, gx, gy, CELL);
+      grad.addColorStop(0, 'rgba(242,193,78,0.9)');
+      grad.addColorStop(1, 'rgba(242,193,78,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(gx, gy, CELL, 0, Math.PI * 2); ctx.fill();
+    }
+
+    const px = player.px * CELL + CELL / 2, py = player.py * CELL + CELL / 2 - cameraY;
+    ctx.fillStyle = '#eef1f6';
+    ctx.beginPath(); ctx.arc(px, py, CELL / 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = wallColor;
+    ctx.beginPath(); ctx.arc(px, py, CELL / 3.2, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // ---------------------------------------------------------------- loop
+  let lastTime = null;
+  function loop(ts) {
+    if (lastTime === null) lastTime = ts;
+    const dt = Math.min(0.05, (ts - lastTime) / 1000);
+    lastTime = ts;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // --------------------------------------------------------------- input
+  const KEY_DIRS = {
+    ArrowUp: [0, -1], KeyW: [0, -1],
+    ArrowDown: [0, 1], KeyS: [0, 1],
+    ArrowLeft: [-1, 0], KeyA: [-1, 0],
+    ArrowRight: [1, 0], KeyD: [1, 0],
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyR') { resetGame(); overlay.classList.add('hidden'); return; }
+    const dir = KEY_DIRS[e.code];
+    if (dir) { e.preventDefault(); tryMove(dir[0], dir[1]); }
+  });
+
+  document.querySelectorAll('#dpad .pad').forEach(btn => {
+    btn.addEventListener('click', () => {
+      tryMove(parseInt(btn.dataset.dx, 10), parseInt(btn.dataset.dy, 10));
+    });
+  });
+
+  // swipe support
+  let touchStart = null;
+  canvas.addEventListener('touchstart', (e) => {
+    const t = e.changedTouches[0];
+    touchStart = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  canvas.addEventListener('touchend', (e) => {
+    if (!touchStart) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+    if (Math.hypot(dx, dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) tryMove(dx > 0 ? 1 : -1, 0);
+    else tryMove(0, dy > 0 ? 1 : -1);
+    touchStart = null;
+  }, { passive: true });
+
+  overlayBtn.addEventListener('click', () => {
+    resetGame();
+    overlay.classList.add('hidden');
+  });
+
+  // ----------------------------------------------------------------- go
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
