@@ -4,24 +4,25 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Mask Runner — a Tomb of the Mask clone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg: #0b0c10;
-    --panel: #14161d;
-    --gold: #f2c14e;
-    --gem: #4ee1d4;
-    --spike: #ef476f;
-    --ink: #eef1f6;
-    --muted: #8b8fa3;
-    --wall1: #5b4ee0;
-    --wall2: #e04ea0;
+    --bg: #05070c;
+    --panel: #0d1119;
+    --gold: #ffd23f;
+    --gem: #00e5ff;
+    --spike: #ff2d55;
+    --ink: #f2f4f8;
+    --muted: #5c6478;
   }
   * { box-sizing: border-box; }
   html, body {
     margin: 0; padding: 0; height: 100%;
-    background: radial-gradient(circle at 50% -10%, #1c1030 0%, var(--bg) 55%);
+    background:
+      radial-gradient(circle at 50% -10%, #241432 0%, var(--bg) 60%);
     color: var(--ink);
-    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Press Start 2P', monospace;
     overflow: hidden;
     -webkit-tap-highlight-color: transparent;
   }
@@ -31,83 +32,92 @@
     align-items: center;
     justify-content: flex-start;
     min-height: 100%;
-    padding: 18px 12px 10px;
+    padding: 16px 12px 10px;
     gap: 10px;
   }
   h1 {
-    font-size: clamp(22px, 5vw, 32px);
-    letter-spacing: 3px;
+    font-size: clamp(14px, 4vw, 20px);
+    letter-spacing: 2px;
     margin: 0;
-    text-transform: uppercase;
-    background: linear-gradient(90deg, var(--wall1), var(--gold), var(--wall2));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    background-size: 200% auto;
-    animation: shimmer 6s linear infinite;
+    text-align: center;
+    color: var(--gold);
+    text-shadow: 3px 3px 0 #7a2b8f, -1px -1px 0 rgba(0,0,0,0.4);
   }
-  @keyframes shimmer { to { background-position: 200% center; } }
-  .tag { color: var(--muted); font-size: 13px; margin-top: -6px; letter-spacing: 1px; }
+  .tag {
+    color: var(--muted);
+    font-size: 8px;
+    letter-spacing: 1px;
+    text-align: center;
+    line-height: 1.6;
+  }
 
   #hud {
     display: flex;
-    gap: 22px;
-    font-size: 15px;
+    gap: 20px;
+    font-size: 10px;
     color: var(--muted);
-    letter-spacing: 1px;
   }
-  #hud span.val { color: var(--ink); font-weight: 700; }
+  #hud span.val { color: var(--gold); }
 
   #stage {
     position: relative;
-    border-radius: 14px;
+    border-radius: 4px;
     overflow: hidden;
-    box-shadow: 0 0 0 1px rgba(255,255,255,0.06), 0 20px 60px rgba(0,0,0,0.55);
+    box-shadow: 0 0 0 4px #1c2230, 0 0 0 5px #000, 0 18px 50px rgba(0,0,0,0.6);
     background: var(--panel);
   }
-  canvas { display: block; touch-action: none; }
+  canvas {
+    display: block;
+    touch-action: none;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
 
   #overlay {
     position: absolute; inset: 0;
-    background: rgba(6,6,10,0.86);
+    background: rgba(4,4,8,0.9);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 14px;
+    gap: 16px;
     text-align: center;
-    padding: 20px;
+    padding: 24px;
   }
   #overlay.hidden { display: none; }
-  #overlay h2 { margin: 0; font-size: 30px; letter-spacing: 2px; }
-  #overlay p { margin: 0; color: var(--muted); font-size: 14px; max-width: 320px; line-height: 1.5; }
-  button {
-    background: linear-gradient(135deg, var(--wall1), var(--wall2));
-    border: none; color: white; font-weight: 700; letter-spacing: 1px;
-    padding: 12px 26px; border-radius: 999px; font-size: 14px;
-    cursor: pointer; text-transform: uppercase;
-    box-shadow: 0 8px 20px rgba(224, 78, 160, 0.35);
+  #overlay h2 {
+    margin: 0; font-size: 18px; letter-spacing: 1px; color: var(--gold);
+    text-shadow: 2px 2px 0 #7a2b8f;
   }
-  button:active { transform: translateY(1px); }
+  #overlay p { margin: 0; color: var(--muted); font-size: 9px; max-width: 260px; line-height: 1.8; }
+  button {
+    font-family: 'Press Start 2P', monospace;
+    background: var(--gold);
+    border: none; border-bottom: 4px solid #b8860b;
+    color: #221100; font-size: 10px; letter-spacing: 1px;
+    padding: 12px 22px; border-radius: 3px;
+    cursor: pointer;
+  }
+  button:active { transform: translateY(2px); border-bottom-width: 2px; }
 
   #hint {
     color: var(--muted);
-    font-size: 12px;
-    letter-spacing: 1px;
+    font-size: 8px;
+    letter-spacing: 0.5px;
+    text-align: center;
+    line-height: 1.7;
   }
 
-  /* mobile d-pad */
   #dpad {
     display: none;
-    grid-template-columns: repeat(3, 56px);
-    grid-template-rows: repeat(3, 56px);
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
     gap: 6px;
-    margin-top: 4px;
+    margin-top: 2px;
   }
   #dpad button.pad {
-    background: var(--panel);
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 12px;
+    background: #1c2230;
+    border: none; border-bottom: 4px solid #0a0d13;
+    border-radius: 6px;
     color: var(--ink);
-    font-size: 20px;
-    box-shadow: none;
+    font-size: 16px;
     padding: 0;
   }
   .pad-up { grid-column: 2; grid-row: 1; }
@@ -122,24 +132,24 @@
 </head>
 <body>
 <div id="wrap">
-  <h1>Mask Runner</h1>
-  <div class="tag">a Tomb of the Mask clone — slide until you hit a wall</div>
+  <h1>MASK RUNNER</h1>
+  <div class="tag">a Tomb of the Mask clone</div>
 
   <div id="hud">
     <div>SCORE <span class="val" id="score">0</span></div>
-    <div>DEPTH <span class="val" id="depth">0</span></div>
+    <div>HEIGHT <span class="val" id="depth">0</span>m</div>
   </div>
 
   <div id="stage">
-    <canvas id="game" width="360" height="560"></canvas>
+    <canvas id="game" width="342" height="540"></canvas>
     <div id="overlay">
-      <h2 id="overlayTitle">MASK RUNNER</h2>
-      <p id="overlayText">Pick a direction and slide until you hit a wall. Grab gold coins (+10) and gems (+50), dodge the spikes, and reach the glowing exit.</p>
+      <h2 id="overlayTitle">FIND THE MASK</h2>
+      <p id="overlayText">Dash in a direction and you won't stop until you hit a wall. Climb up, grab coins (+10) and gems (+50), dodge spikes — and don't let the lava catch you.</p>
       <button id="overlayBtn">Start</button>
     </div>
   </div>
 
-  <div id="hint">Arrow keys / WASD / swipe to move · R to restart</div>
+  <div id="hint">ARROWS / WASD / SWIPE UP-DOWN-LEFT-RIGHT — R TO RESTART</div>
 
   <div id="dpad">
     <button class="pad pad-up" data-dx="0" data-dy="-1">▲</button>
@@ -153,17 +163,19 @@
 (function () {
   "use strict";
 
-  // ---------------------------------------------------------------- setup
-  const CELL = 36;
-  const COLS = 10;
+  const CELL = 38;
+  const COLS = 9;
   const ROWS = 260;
-  const VIEW_H = 560;
   const VIEW_W = COLS * CELL;
+  const VIEW_H = 540;
+  const START_ROW = ROWS - 2;
+  const GOAL_ROW = 1;
 
   const canvas = document.getElementById('game');
   canvas.width = VIEW_W;
   canvas.height = VIEW_H;
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
 
   const scoreEl = document.getElementById('score');
   const depthEl = document.getElementById('depth');
@@ -173,15 +185,18 @@
   const overlayBtn = document.getElementById('overlayBtn');
 
   const WALL = 1, FLOOR = 0;
-  const SLIDE_SPEED = 13.0; // cells/sec
+  const SLIDE_SPEED = 13.0;
+  const LAVA_RATE = 0.55;
 
   const PALETTES = [
-    [91, 78, 224], [224, 78, 160], [78, 224, 156],
-    [224, 160, 78], [163, 78, 224], [78, 200, 224],
-    [224, 78, 78], [156, 224, 78]
+    ['#5b4ee0', '#3a2fa8'],
+    ['#e04ea0', '#a82f72'],
+    ['#4ee09c', '#2fa870'],
+    ['#e0a04e', '#a8722f'],
+    ['#4ecbe0', '#2f96a8'],
+    ['#e0574e', '#a83a2f'],
   ];
 
-  // ---------------------------------------------------------- RNG (seeded)
   function mulberry32(seed) {
     return function () {
       seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
@@ -192,7 +207,6 @@
   }
   let rand = Math.random;
 
-  // ------------------------------------------------------------ maze gen
   function generateMaze(cols, rows) {
     const grid = Array.from({ length: rows }, () => new Array(cols).fill(WALL));
     function neighbors(cx, cy) {
@@ -208,8 +222,9 @@
       }
       return out;
     }
-    grid[1][1] = FLOOR;
-    const stack = [[1, 1]];
+    const startX = 1, startY = rows - 2;
+    grid[startY][startX] = FLOOR;
+    const stack = [[startX, startY]];
     while (stack.length) {
       const [cx, cy] = stack[stack.length - 1];
       let carved = false;
@@ -229,6 +244,7 @@
         if (grid[y][x] === WALL && rand() < 0.07) grid[y][x] = FLOOR;
       }
     }
+    grid[GOAL_ROW][cols - 2] = FLOOR;
     return grid;
   }
 
@@ -246,20 +262,19 @@
     const coins = new Set(), gems = new Set(), spikes = new Set();
     const nCoins = Math.floor(floorCells.length / 6);
     const nGems = Math.floor(floorCells.length / 40);
-    const nSpikes = Math.floor(floorCells.length / 25);
+    const nSpikes = Math.floor(floorCells.length / 22);
     const key = (x, y) => x + ',' + y;
 
     floorCells.slice(0, nCoins).forEach(([x, y]) => coins.add(key(x, y)));
     floorCells.slice(nCoins, nCoins + nGems).forEach(([x, y]) => gems.add(key(x, y)));
     floorCells.slice(nCoins + nGems, nCoins + nGems + nSpikes).forEach(([x, y]) => {
-      if (!(x === 1 && y === 1)) spikes.add(key(x, y));
+      if (!(x === 1 && y === START_ROW)) spikes.add(key(x, y));
     });
     return { coins, gems, spikes };
   }
 
-  // -------------------------------------------------------------- player
   function Player(cx, cy) {
-    return { cx, cy, px: cx, py: cy, moving: false, tx: cx, ty: cy };
+    return { cx, cy, px: cx, py: cy, moving: false, tx: cx, ty: cy, facing: 1 };
   }
 
   function startSlide(p, grid, dx, dy) {
@@ -273,6 +288,7 @@
     }
     if (x !== p.cx || y !== p.cy) {
       p.tx = x; p.ty = y; p.moving = true;
+      if (dx !== 0) p.facing = dx;
       return true;
     }
     return false;
@@ -291,134 +307,204 @@
     }
   }
 
-  // --------------------------------------------------------------- state
-  let grid, coins, gems, spikes, player, score, moveCount, cameraY, gameOver, win, goal;
+  let grid, coins, gems, spikes, player, score, moveCount, cameraY, gameOver, win, lavaRow;
 
   function resetGame() {
     rand = mulberry32((Date.now() ^ (Math.random() * 1e9)) | 0);
     grid = generateMaze(COLS, ROWS);
     const items = placeItems(grid, COLS, ROWS);
     coins = items.coins; gems = items.gems; spikes = items.spikes;
-    player = Player(1, 1);
-    score = 0; moveCount = 0; cameraY = 0; gameOver = false; win = false;
-    goal = [COLS - 2, ROWS - 2];
-    grid[goal[1]][goal[0]] = FLOOR;
+    player = Player(1, START_ROW);
+    score = 0; moveCount = 0; gameOver = false; win = false;
+    lavaRow = ROWS - 1;
+    cameraY = player.py * CELL - VIEW_H * 0.62;
     updateHUD();
   }
 
   function updateHUD() {
     scoreEl.textContent = score;
-    depthEl.textContent = player.cy;
+    depthEl.textContent = Math.max(0, START_ROW - player.cy);
   }
 
   function paletteColor() {
-    const idx = Math.floor(moveCount / 3) % PALETTES.length;
-    const c1 = PALETTES[idx], c2 = PALETTES[(idx + 1) % PALETTES.length];
-    const t = (moveCount % 3) / 3;
-    return `rgb(${Math.round(c1[0] + (c2[0]-c1[0])*t)}, ${Math.round(c1[1] + (c2[1]-c1[1])*t)}, ${Math.round(c1[2] + (c2[2]-c1[2])*t)})`;
+    const idx = Math.floor(moveCount / 2) % PALETTES.length;
+    return PALETTES[idx];
   }
 
   function tryMove(dx, dy) {
     if (gameOver) return;
-    const before = [player.tx, player.ty];
-    const moved = startSlide(player, grid, dx, dy);
-    if (moved) moveCount++;
+    if (startSlide(player, grid, dx, dy)) moveCount++;
   }
 
   function update(dt) {
     if (gameOver) return;
     updatePlayer(player, dt);
+    lavaRow = Math.max(GOAL_ROW - 4, lavaRow - LAVA_RATE * dt);
+
     const key = player.cx + ',' + player.cy;
     if (coins.has(key)) { coins.delete(key); score += 10; }
     if (gems.has(key)) { gems.delete(key); score += 50; }
-    if (spikes.has(key) && !player.moving) { endGame(false); }
-    if (player.cx === goal[0] && player.cy === goal[1]) { endGame(true); }
+    if (spikes.has(key) && !player.moving) endGame(false, 'spike');
+    if (player.py >= lavaRow) endGame(false, 'lava');
+    if (player.cy <= GOAL_ROW) endGame(true, null);
 
-    const targetCam = Math.max(0, player.py * CELL - VIEW_H * 0.38);
+    const targetCam = player.py * CELL - VIEW_H * 0.62;
     cameraY += (targetCam - cameraY) * Math.min(1, dt * 6);
     updateHUD();
   }
 
-  function endGame(didWin) {
+  function endGame(didWin, cause) {
     gameOver = true; win = didWin;
-    overlayTitle.textContent = didWin ? 'YOU ESCAPED!' : 'YOU DIED';
-    overlayText.textContent = didWin
-      ? `Final score: ${score}. Tap restart to dive again with a brand new maze.`
-      : `A spike got you. Final score: ${score}. Tap restart to try again.`;
+    overlayTitle.textContent = didWin ? 'MASK RECOVERED!' : "YOU DIDN'T MAKE IT";
+    if (didWin) {
+      overlayText.textContent = `Final score: ${score}. Tap restart for a brand new maze.`;
+    } else if (cause === 'lava') {
+      overlayText.textContent = `The lava caught you. Final score: ${score}.`;
+    } else {
+      overlayText.textContent = `A spike got you. Final score: ${score}.`;
+    }
     overlayBtn.textContent = 'Restart';
     overlay.classList.remove('hidden');
   }
 
-  // ---------------------------------------------------------------- draw
+  const MASK_SPRITE = [
+    [0,0,1,1,1,1,0,0],
+    [0,1,1,1,1,1,1,0],
+    [1,1,3,1,1,3,1,1],
+    [1,1,3,1,1,3,1,1],
+    [1,1,1,1,1,1,1,1],
+    [1,2,1,3,3,1,2,1],
+    [0,1,2,1,1,2,1,0],
+    [0,0,1,1,1,1,0,0],
+  ];
+
+  function drawSprite(sprite, sx, sy, size, colors) {
+    const px = size / 8;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const v = sprite[r][c];
+        if (!v) continue;
+        ctx.fillStyle = colors[v];
+        ctx.fillRect(Math.round(sx + c * px), Math.round(sy + r * px), Math.ceil(px), Math.ceil(px));
+      }
+    }
+  }
+
+  function drawWallBlock(sx, sy, size, light, dark) {
+    ctx.fillStyle = dark;
+    ctx.fillRect(sx, sy, size, size);
+    const bevel = Math.max(3, size * 0.14);
+    ctx.fillStyle = light;
+    ctx.fillRect(sx, sy, size - bevel, size - bevel);
+    ctx.fillStyle = dark;
+    ctx.fillRect(sx + bevel, sy + bevel, size - bevel, size - bevel);
+    ctx.fillStyle = light;
+    ctx.fillRect(sx + bevel, sy + bevel, size - bevel * 2, size - bevel * 2);
+  }
+
   function draw() {
-    ctx.fillStyle = '#0b0c10';
+    ctx.fillStyle = '#05070c';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    const wallColor = paletteColor();
+    const [light, dark] = paletteColor();
     const firstRow = Math.max(0, Math.floor(cameraY / CELL) - 1);
     const lastRow = Math.min(ROWS, firstRow + Math.ceil(VIEW_H / CELL) + 3);
 
+    ctx.fillStyle = '#0d1119';
     for (let y = firstRow; y < lastRow; y++) {
       for (let x = 0; x < COLS; x++) {
-        if (grid[y][x] === WALL) {
-          const sx = x * CELL, sy = y * CELL - cameraY;
-          ctx.fillStyle = wallColor;
-          ctx.fillRect(sx, sy, CELL, CELL);
-          ctx.strokeStyle = 'rgba(11,12,16,0.6)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(sx + 0.5, sy + 0.5, CELL - 1, CELL - 1);
+        if (grid[y][x] === FLOOR) {
+          ctx.fillRect(x * CELL, y * CELL - cameraY, CELL, CELL);
         }
       }
     }
 
-    ctx.fillStyle = '#f2c14e';
+    for (let y = firstRow; y < lastRow; y++) {
+      for (let x = 0; x < COLS; x++) {
+        if (grid[y][x] === WALL) {
+          drawWallBlock(x * CELL, y * CELL - cameraY, CELL, light, dark);
+        }
+      }
+    }
+
     coins.forEach(k => {
       const [x, y] = k.split(',').map(Number);
       if (y < firstRow || y > lastRow) return;
-      const cx = x * CELL + CELL / 2, cy = y * CELL + CELL / 2 - cameraY;
-      ctx.beginPath(); ctx.arc(cx, cy, CELL / 7, 0, Math.PI * 2); ctx.fill();
+      const sx = x * CELL + CELL * 0.32, sy = y * CELL + CELL * 0.32 - cameraY;
+      const s = CELL * 0.36;
+      ctx.fillStyle = '#ffd23f';
+      ctx.fillRect(sx, sy, s, s);
+      ctx.fillStyle = '#b8860b';
+      ctx.fillRect(sx + s * 0.55, sy + s * 0.55, s * 0.35, s * 0.35);
     });
 
-    ctx.fillStyle = '#4ee1d4';
     gems.forEach(k => {
       const [x, y] = k.split(',').map(Number);
       if (y < firstRow || y > lastRow) return;
       const cx = x * CELL + CELL / 2, cy = y * CELL + CELL / 2 - cameraY;
+      const r = CELL * 0.24;
+      ctx.fillStyle = '#00e5ff';
       ctx.beginPath();
-      ctx.moveTo(cx, cy - 9); ctx.lineTo(cx + 7, cy); ctx.lineTo(cx, cy + 9); ctx.lineTo(cx - 7, cy);
+      ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy);
       ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#8ff6ff';
+      ctx.fillRect(cx - r * 0.25, cy - r * 0.6, r * 0.5, r * 0.5);
     });
 
-    ctx.fillStyle = '#ef476f';
     spikes.forEach(k => {
       const [x, y] = k.split(',').map(Number);
       if (y < firstRow || y > lastRow) return;
       const sx = x * CELL, sy = y * CELL - cameraY;
-      ctx.beginPath();
-      ctx.moveTo(sx + 5, sy + CELL - 4);
-      ctx.lineTo(sx + CELL / 2, sy + 5);
-      ctx.lineTo(sx + CELL - 5, sy + CELL - 4);
-      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff2d55';
+      const n = 3, w = CELL / n;
+      for (let i = 0; i < n; i++) {
+        ctx.beginPath();
+        ctx.moveTo(sx + i * w + 2, sy + CELL - 3);
+        ctx.lineTo(sx + i * w + w / 2, sy + CELL * 0.35);
+        ctx.lineTo(sx + i * w + w - 2, sy + CELL - 3);
+        ctx.closePath(); ctx.fill();
+      }
     });
 
-    // goal glow marker
-    if (goal[1] >= firstRow && goal[1] <= lastRow) {
-      const gx = goal[0] * CELL + CELL / 2, gy = goal[1] * CELL + CELL / 2 - cameraY;
-      const grad = ctx.createRadialGradient(gx, gy, 2, gx, gy, CELL);
-      grad.addColorStop(0, 'rgba(242,193,78,0.9)');
-      grad.addColorStop(1, 'rgba(242,193,78,0)');
+    if (GOAL_ROW >= firstRow && GOAL_ROW <= lastRow) {
+      const gx = (COLS - 2) * CELL + CELL / 2, gy = GOAL_ROW * CELL + CELL / 2 - cameraY;
+      const grad = ctx.createRadialGradient(gx, gy, 2, gx, gy, CELL * 1.3);
+      grad.addColorStop(0, 'rgba(255,210,63,0.85)');
+      grad.addColorStop(1, 'rgba(255,210,63,0)');
       ctx.fillStyle = grad;
-      ctx.beginPath(); ctx.arc(gx, gy, CELL, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx, gy, CELL * 1.3, 0, Math.PI * 2); ctx.fill();
     }
 
-    const px = player.px * CELL + CELL / 2, py = player.py * CELL + CELL / 2 - cameraY;
-    ctx.fillStyle = '#eef1f6';
-    ctx.beginPath(); ctx.arc(px, py, CELL / 3.2, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = wallColor;
-    ctx.beginPath(); ctx.arc(px, py, CELL / 3.2, 0, Math.PI * 2); ctx.stroke();
+    const size = CELL * 0.92;
+    const px = player.px * CELL + (CELL - size) / 2;
+    const py = player.py * CELL - cameraY + (CELL - size) / 2;
+    ctx.save();
+    if (player.facing < 0) {
+      ctx.translate(px + size, py);
+      ctx.scale(-1, 1);
+      drawSprite(MASK_SPRITE, 0, 0, size, { 1: '#f2f4f8', 2: '#c7ccd6', 3: '#1a1d24' });
+    } else {
+      drawSprite(MASK_SPRITE, px, py, size, { 1: '#f2f4f8', 2: '#c7ccd6', 3: '#1a1d24' });
+    }
+    ctx.restore();
+
+    const lavaSy = lavaRow * CELL - cameraY;
+    if (lavaSy < VIEW_H) {
+      const grad = ctx.createLinearGradient(0, lavaSy, 0, lavaSy + 40);
+      grad.addColorStop(0, '#ffce54');
+      grad.addColorStop(0.25, '#ff8a3d');
+      grad.addColorStop(1, '#c81d38');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, lavaSy, VIEW_W, VIEW_H - lavaSy);
+      ctx.fillStyle = 'rgba(255,220,120,0.9)';
+      const t = performance.now() / 250;
+      for (let x = 0; x < VIEW_W; x += 10) {
+        const h = 3 + 2 * Math.sin(t + x * 0.4);
+        ctx.fillRect(x, lavaSy - h, 6, h);
+      }
+    }
   }
 
-  // ---------------------------------------------------------------- loop
   let lastTime = null;
   function loop(ts) {
     if (lastTime === null) lastTime = ts;
@@ -429,7 +515,6 @@
     requestAnimationFrame(loop);
   }
 
-  // --------------------------------------------------------------- input
   const KEY_DIRS = {
     ArrowUp: [0, -1], KeyW: [0, -1],
     ArrowDown: [0, 1], KeyS: [0, 1],
@@ -449,7 +534,6 @@
     });
   });
 
-  // swipe support
   let touchStart = null;
   canvas.addEventListener('touchstart', (e) => {
     const t = e.changedTouches[0];
@@ -470,7 +554,6 @@
     overlay.classList.add('hidden');
   });
 
-  // ----------------------------------------------------------------- go
   resetGame();
   requestAnimationFrame(loop);
 })();
